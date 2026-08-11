@@ -5,6 +5,11 @@
  * electron/utils/provider-registry.ts (env vars, models, configs).
  */
 
+/**
+ * Provider type ids known to the app.
+ * `jurismind` remains in the union for migration/legacy storage only —
+ * it is not offered in Setup/Settings UI (SSO commercial path removed).
+ */
 export const PROVIDER_TYPES = [
   'jurismind',
   'moonshot_code_plan',
@@ -15,6 +20,7 @@ export const PROVIDER_TYPES = [
   'openrouter',
   'ark',
   'moonshot',
+  'deepseek',
   'siliconflow',
   'minimax-portal',
   'minimax-portal-cn',
@@ -22,7 +28,11 @@ export const PROVIDER_TYPES = [
   'ollama',
   'custom',
 ] as const;
+
 export type ProviderType = (typeof PROVIDER_TYPES)[number];
+
+/** Providers hidden from Setup / Settings pickers (commercial SSO removed). */
+export const HIDDEN_PROVIDER_TYPES = new Set<ProviderType>(['jurismind']);
 
 export interface ProviderConfig {
   id: string;
@@ -90,6 +100,19 @@ export const PROVIDER_TYPE_INFO: ProviderTypeInfo[] = [
   { id: 'openrouter', name: 'OpenRouter', icon: '\ud83c\udf10', placeholder: 'sk-or-v1-...', model: 'Multi-Model', requiresApiKey: true, defaultModelId: 'anthropic/claude-opus-4.6', showModelId: true, modelIdPlaceholder: 'anthropic/claude-opus-4.6' },
   { id: 'ark', name: 'ByteDance Ark', icon: 'A', placeholder: 'your-ark-api-key', model: 'Doubao', requiresApiKey: true, defaultBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3', showBaseUrl: true, showModelId: true, modelIdPlaceholder: 'ep-20260228000000-xxxxx' },
   { id: 'moonshot', name: 'Moonshot (CN)', icon: '\ud83c\udf19', placeholder: 'sk-...', model: 'Kimi', requiresApiKey: true, defaultBaseUrl: 'https://api.moonshot.cn/v1', defaultModelId: 'kimi-k2.5' },
+  {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    icon: '\ud83d\udc0b',
+    placeholder: 'sk-...',
+    model: 'DeepSeek',
+    requiresApiKey: true,
+    defaultBaseUrl: 'https://api.deepseek.com/v1',
+    defaultModelId: 'deepseek-v4-flash',
+    showModelId: true,
+    modelIdPlaceholder: 'deepseek-v4-flash',
+    apiKeyUrl: 'https://platform.deepseek.com/api_keys',
+  },
   { id: 'siliconflow', name: 'SiliconFlow (CN)', icon: '\ud83c\udf0a', placeholder: 'sk-...', model: 'Multi-Model', requiresApiKey: true, defaultBaseUrl: 'https://api.siliconflow.cn/v1', defaultModelId: 'deepseek-ai/DeepSeek-V3', showModelId: true, modelIdPlaceholder: 'deepseek-ai/DeepSeek-V3' },
   { id: 'minimax-portal', name: 'MiniMax (Global)', icon: '\u2601\ufe0f', placeholder: 'sk-...', model: 'MiniMax', requiresApiKey: false, isOAuth: true, supportsApiKey: true, defaultModelId: 'MiniMax-M2.7', showModelId: true, modelIdPlaceholder: 'MiniMax-M2.7', apiKeyUrl: 'https://platform.minimax.io' },
   { id: 'minimax-portal-cn', name: 'MiniMax (CN)', icon: '\u2601\ufe0f', placeholder: 'sk-...', model: 'MiniMax', requiresApiKey: false, isOAuth: true, supportsApiKey: true, defaultModelId: 'MiniMax-M2.7', showModelId: true, modelIdPlaceholder: 'MiniMax-M2.7', apiKeyUrl: 'https://platform.minimaxi.com/' },
@@ -108,10 +131,19 @@ export function shouldInvertInDark(type: ProviderType | string): boolean {
   return type !== 'jurismind';
 }
 
-/** Provider list shown in the Setup wizard */
-export const SETUP_PROVIDERS = PROVIDER_TYPE_INFO;
+/** Provider list shown in the Setup wizard / Settings (excludes commercial SSO). */
+export const SETUP_PROVIDERS = PROVIDER_TYPE_INFO.filter(
+  (info) => !HIDDEN_PROVIDER_TYPES.has(info.id)
+);
+
+/** All type metadata including hidden/legacy types (for migration lookups). */
+export const ALL_PROVIDER_TYPE_INFO = PROVIDER_TYPE_INFO;
 
 /** Get type info by provider type id */
 export function getProviderTypeInfo(type: ProviderType): ProviderTypeInfo | undefined {
   return PROVIDER_TYPE_INFO.find((t) => t.id === type);
+}
+
+export function isProviderTypeSelectable(type: ProviderType | string): boolean {
+  return !HIDDEN_PROVIDER_TYPES.has(type as ProviderType);
 }

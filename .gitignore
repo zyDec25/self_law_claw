@@ -29,6 +29,10 @@ resources/plugins/qqbot/*.tgz
 .env.local
 .env.*.local
 
+# 律助Claw local secrets (never commit)
+lvzhu/config/mcp.local.json
+lvzhu/config/*.local.*
+
 # Logs
 logs
 *.log

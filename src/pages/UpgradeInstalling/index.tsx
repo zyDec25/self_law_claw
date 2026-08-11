@@ -240,7 +240,7 @@ export function UpgradeInstalling() {
           </div>
 
           {hasError && (
-            <div className="mb-6 rounded-lg border border-red-500/50 bg-red-900/30 p-4 text-sm text-red-200">
+            <div className="mb-6 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
               <div className="flex items-start gap-2">
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
                 <div className="space-y-1">

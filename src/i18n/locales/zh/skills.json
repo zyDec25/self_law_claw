@@ -10,7 +10,16 @@
     "marketplace": "市场",
     "clawhub": "ClawHub",
     "jurismindhub": "JurisHub",
-    "jurismindhubWithCount": "JurisHub ({{count}})"
+    "jurismindhubWithCount": "JurisHub ({{count}})",
+    "remoteDistribution": "远程分发（待后台）"
+  },
+  "remoteGap": {
+    "title": "远程技能分发尚未接入",
+    "subtitle": "预留给自建后台管理系统（技能 / MCP / 模型）",
+    "body": "当前版本只安装并管理本地预置技能，不再从 LawHub / JurisHub 拉取远程技能包。远程目录、版本与分发将由后续后台管理系统补齐。",
+    "itemLocal": "本地预置：法规检索、类案检索、类案分析、引用自检等，已随安装包内置。",
+    "itemAdmin": "后台缺口：技能包上传/下架、MCP 服务、模型路由与客户端配置下发。",
+    "itemNoLawhub": "LawHub 包引入已取消，请勿在生产预置清单中重新启用 market=jurismindhub。"
   },
   "filter": {
     "all": "全部 ({{count}})",

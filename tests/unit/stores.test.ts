@@ -11,6 +11,7 @@ describe('Settings Store', () => {
     useSettingsStore.setState({
       theme: 'system',
       language: 'en',
+      contextPanelOpen: true,
       sidebarCollapsed: false,
       devModeUnlocked: false,
       gatewayAutoStart: true,
@@ -26,6 +27,7 @@ describe('Settings Store', () => {
   it('should have default values', () => {
     const state = useSettingsStore.getState();
     expect(state.theme).toBe('system');
+    expect(state.contextPanelOpen).toBe(true);
     expect(state.sidebarCollapsed).toBe(false);
     expect(state.gatewayAutoStart).toBe(true);
   });
@@ -36,10 +38,15 @@ describe('Settings Store', () => {
     expect(useSettingsStore.getState().theme).toBe('dark');
   });
   
-  it('should toggle sidebar collapsed state', () => {
-    const { setSidebarCollapsed } = useSettingsStore.getState();
-    setSidebarCollapsed(true);
+  it('should toggle context panel and mirror legacy sidebarCollapsed', () => {
+    const { setContextPanelOpen, setSidebarCollapsed } = useSettingsStore.getState();
+    setContextPanelOpen(false);
+    expect(useSettingsStore.getState().contextPanelOpen).toBe(false);
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(true);
+
+    setSidebarCollapsed(false);
+    expect(useSettingsStore.getState().contextPanelOpen).toBe(true);
+    expect(useSettingsStore.getState().sidebarCollapsed).toBe(false);
   });
   
   it('should unlock dev mode', () => {

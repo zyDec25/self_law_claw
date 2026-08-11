@@ -1,15 +1,42 @@
 {
   "schemaVersion": 1,
-  "presetVersion": "2026.04.15.1",
+  "presetVersion": "2026.08.10.1",
   "items": [
     {
       "kind": "skill",
-      "id": "jurismindhub-official-highlighted",
-      "displayName": "JurisHub Official + Highlighted",
-      "targetVersion": "latest",
-      "installMode": "market",
-      "market": "jurismindhub",
-      "selection": "official-highlighted"
+      "id": "citation-guard",
+      "displayName": "引用自检 (citation-guard)",
+      "targetVersion": "1.0.0",
+      "installMode": "dir",
+      "artifactPath": "skills/citation-guard",
+      "sha256": "54c20544c68378adf3da67fb0b8b95321016d6957a164201bc8790c6b1945171"
+    },
+    {
+      "kind": "skill",
+      "id": "legal-case-analyze",
+      "displayName": "类案分析 (legal-case-analyze)",
+      "targetVersion": "1.0.0",
+      "installMode": "dir",
+      "artifactPath": "skills/legal-case-analyze",
+      "sha256": "47a56ea867213e600feccd8f6abb1633dd6964a250992c1af6f4b134781f7f19"
+    },
+    {
+      "kind": "skill",
+      "id": "legal-case-search",
+      "displayName": "类案检索 (legal-case-search)",
+      "targetVersion": "1.0.0",
+      "installMode": "dir",
+      "artifactPath": "skills/legal-case-search",
+      "sha256": "35fbb9cbf9e0a2997b5a319a4e19fda462f8b781ea87f615aeab1afcbccfe4ca"
+    },
+    {
+      "kind": "skill",
+      "id": "legal-statute-search",
+      "displayName": "法规检索 (legal-statute-search)",
+      "targetVersion": "1.0.0",
+      "installMode": "dir",
+      "artifactPath": "skills/legal-statute-search",
+      "sha256": "bee326c6ea3760d27d236295ec5be3434e4d4306a1956255fba9c7761e4199ad"
     }
   ]
 }

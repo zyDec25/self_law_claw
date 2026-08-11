@@ -16,7 +16,6 @@ import {
   getApiKey,
   deleteApiKey,
   hasApiKey,
-  saveJurismindSsoBinding,
   saveProvider,
   getProvider,
   deleteProvider,
@@ -43,7 +42,6 @@ import {
 } from '../utils/store';
 import {
   clearJurismindMultimodalConfig,
-  syncJurismindMultimodalConfig,
 } from '../utils/openclaw-auth';
 import {
   getInternalAutomationConfig,
@@ -89,7 +87,6 @@ import {
 } from '../utils/lawclaw-session';
 import { deviceOAuthManager, OAuthProviderType } from '../utils/device-oauth';
 import { jurismindConnectorManager } from '../utils/jurismind-connector';
-import { bindJurismindProviderToken } from '../utils/jurismind-provider-token-binding';
 import { feishuOnboardingManager, isFeishuOnboardingCancelledError } from '../utils/feishu-onboarding';
 import { weixinOnboardingManager, isWeixinOnboardingCancelledError } from '../utils/weixin-onboarding';
 import {
@@ -718,7 +715,10 @@ function registerGatewayHandlers(
       const normalizedSessionKey = normalizeLawClawSessionKey(params.sessionKey);
       let message = params.message;
       const media = Array.isArray(params.media) ? params.media : [];
-      const visionRoutingActive = media.length > 0 && await isJurismindVisionRoutingActive();
+      // ADMIN_GAP: multimodal model routing (image/pdf) will be configured by a
+      // self-hosted admin backend (model capability flags). Jurismind-hardcoded
+      // vision override is disabled — attachments use the default chat path.
+      const multimodalOverride = resolveMultimodalModelOverride();
       const prepared = media.length > 0
         ? await prepareMediaPayloadForModel(media)
         : { attachments: [], messageRefs: [] };
@@ -739,7 +739,8 @@ function registerGatewayHandlers(
         rpcParams.attachments = prepared.attachments;
       }
 
-      const shouldUseVisionAgent = visionRoutingActive && prepared.attachments.length > 0;
+      const shouldUseVisionAgent =
+        Boolean(multimodalOverride) && prepared.attachments.length > 0;
       const rpcMethod = shouldUseVisionAgent ? 'agent' : 'chat.send';
       let timeoutMs = DEFAULT_CHAT_RPC_TIMEOUT_MS;
       if (shouldUseVisionAgent) {
@@ -749,14 +750,14 @@ function registerGatewayHandlers(
       }
 
       logger.info(
-        `[chat:sendWithMedia] Sending: route=${rpcMethod}, timeoutMs=${timeoutMs}, message="${message.substring(0, 100)}", attachments=${prepared.attachments.length}, fileRefs=${prepared.messageRefs.length}, visionRouting=${visionRoutingActive}`,
+        `[chat:sendWithMedia] Sending: route=${rpcMethod}, timeoutMs=${timeoutMs}, message="${message.substring(0, 100)}", attachments=${prepared.attachments.length}, fileRefs=${prepared.messageRefs.length}, multimodalOverride=${multimodalOverride ? `${multimodalOverride.provider}/${multimodalOverride.model}` : 'none'}`,
       );
 
-      const result = shouldUseVisionAgent
+      const result = shouldUseVisionAgent && multimodalOverride
         ? await gatewayManager.rpc('agent', {
           ...rpcParams,
-          provider: JURISMIND_VISION_PROVIDER,
-          model: JURISMIND_VISION_MODEL_ID,
+          provider: multimodalOverride.provider,
+          model: multimodalOverride.model,
         }, timeoutMs)
         : await gatewayManager.rpc('chat.send', rpcParams, timeoutMs);
       logger.info(`[chat:sendWithMedia] RPC result: ${JSON.stringify(result)}`);
@@ -1433,44 +1434,25 @@ function registerPresetInstallHandlers(
   mainWindow: BrowserWindow
 ): void {
   const presetInstaller = new PresetInstaller({
+    // LawHub / JurisHub remote package pull is disabled. Preset skills must be
+    // local dir/tgz artifacts. Remote distribution is reserved for a future
+    // self-hosted admin backend (skills / MCP / models).
     listMarketSkills: async ({ market, selection }) => {
-      if (market !== 'jurismindhub' || selection !== 'official-highlighted') {
-        return { success: false, skills: [], error: `Unsupported market selection: ${market}/${selection}` };
-      }
-      try {
-        const results = await jurismindHubService.listJurismindOfficialHighlighted(2000);
-        return {
-          success: true,
-          skills: results.map((skill) => ({
-            id: skill.slug,
-            displayName: skill.name,
-            version: skill.version,
-            isOfficial: skill.isOfficial,
-            isFeatured: skill.isFeatured,
-          })),
-        };
-      } catch (error) {
-        return {
-          success: false,
-          skills: [],
-          error: error instanceof Error ? error.message : String(error),
-        };
-      }
+      return {
+        success: false,
+        skills: [],
+        error:
+          `Remote skill market is deferred to the admin backend (requested ${market}/${selection}). ` +
+          'Use local preset dir/tgz skills instead of LawHub packages.',
+      };
     },
-    installSkillFromMarket: async ({ market, skillId, version }) => {
-      if (market !== 'jurismindhub') {
-        return { success: false, error: `Unsupported preset skill market: ${market}` };
-      }
-      try {
-        await jurismindHubService.install({ slug: skillId, version });
-        return { success: true };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (message.toLowerCase().includes('already installed')) {
-          return { success: true, skipped: true, reason: 'already installed' };
-        }
-        return { success: false, error: message };
-      }
+    installSkillFromMarket: async ({ market, skillId }) => {
+      return {
+        success: false,
+        error:
+          `Remote skill install is deferred to the admin backend (requested ${market}:${skillId}). ` +
+          'LawHub package import is disabled.',
+      };
     },
     installPluginFromLocalPath: pluginInstallerBridge.installPluginFromLocalPath,
     uninstallPlugin: pluginInstallerBridge.uninstallPlugin,
@@ -1856,7 +1838,6 @@ function registerDeviceOAuthHandlers(mainWindow: BrowserWindow): void {
  * Provider-related IPC handlers
  */
 function registerProviderHandlers(gatewayManager: GatewayManager): void {
-  let activeJurismindBindingPromise: Promise<Awaited<ReturnType<typeof bindJurismindProviderToken>>> | null = null;
 
   // Get all providers with key info
   ipcMain.handle('provider:list', async () => {
@@ -1883,11 +1864,12 @@ function registerProviderHandlers(gatewayManager: GatewayManager): void {
         if (trimmedKey) {
           await storeApiKey(config.id, trimmedKey);
 
+          // ADMIN_GAP: do not hardcode Jurismind multimodal routing.
           if (config.type === 'jurismind') {
             try {
-              syncJurismindMultimodalConfig(trimmedKey);
+              clearJurismindMultimodalConfig();
             } catch (err) {
-              console.warn('Failed to sync Jurismind multimodal config:', err);
+              console.warn('Failed to clear legacy Jurismind multimodal config:', err);
             }
           }
         }
@@ -1975,9 +1957,9 @@ function registerProviderHandlers(gatewayManager: GatewayManager): void {
 
       if (providerType === 'jurismind') {
         try {
-          syncJurismindMultimodalConfig(apiKey);
+          clearJurismindMultimodalConfig();
         } catch (err) {
-          console.warn('Failed to sync Jurismind multimodal config:', err);
+          console.warn('Failed to clear legacy Jurismind multimodal config:', err);
         }
       }
 
@@ -2020,7 +2002,7 @@ function registerProviderHandlers(gatewayManager: GatewayManager): void {
             await storeApiKey(providerId, trimmedKey);
 
             if (nextConfig.type === 'jurismind') {
-              syncJurismindMultimodalConfig(trimmedKey);
+              clearJurismindMultimodalConfig();
             }
           } else {
             await deleteApiKey(providerId);
@@ -2031,7 +2013,7 @@ function registerProviderHandlers(gatewayManager: GatewayManager): void {
           }
         }
 
-        if (existing.type === 'jurismind' && nextConfig.type !== 'jurismind') {
+        if (existing.type === 'jurismind' || nextConfig.type === 'jurismind') {
           clearJurismindMultimodalConfig();
         }
 
@@ -2216,69 +2198,14 @@ function registerProviderHandlers(gatewayManager: GatewayManager): void {
     }
   );
 
-  // Jurismind provider: browser SSO -> open_id + token_key auto fill
+  // Jurismind commercial SSO is disabled. Keep the IPC channel for older clients.
   ipcMain.handle('provider:bindJurismindToken', async () => {
-    try {
-      if (!activeJurismindBindingPromise) {
-        activeJurismindBindingPromise = bindJurismindProviderToken().finally(() => {
-          activeJurismindBindingPromise = null;
-        });
-      } else {
-        logger.info('provider:bindJurismindToken reusing active SSO binding flow');
-      }
-
-      const bound = await activeJurismindBindingPromise;
-      await saveJurismindSsoBinding({
-        openId: bound.openId,
-        token: bound.token,
-        tokenKey: bound.tokenKey,
-        tokenId: bound.tokenId,
-        avatar: bound.avatar,
-      });
-
-      const existingJurismindProvider = await getProvider('jurismind');
-      if (existingJurismindProvider?.type === 'jurismind') {
-        const nextJurismindProvider: ProviderConfig = {
-          ...existingJurismindProvider,
-          openId: bound.openId,
-          tokenId: bound.tokenId,
-          avatar: bound.avatar?.trim() || undefined,
-          updatedAt: new Date().toISOString(),
-        };
-
-        await saveProvider(nextJurismindProvider);
-        await storeApiKey(existingJurismindProvider.id, bound.tokenKey);
-
-        try {
-          syncJurismindMultimodalConfig(bound.tokenKey);
-        } catch (err) {
-          console.warn('Failed to sync Jurismind multimodal config after SSO rebind:', err);
-        }
-
-        try {
-          await syncUpdatedProviderToRuntime(nextJurismindProvider, bound.tokenKey);
-          logger.info('Scheduling Gateway restart after Jurismind SSO rebind');
-          gatewayManager.debouncedRestart();
-        } catch (err) {
-          console.warn('Failed to sync Jurismind provider after SSO rebind:', err);
-        }
-      }
-
-      return {
-        success: true,
-        openId: bound.openId,
-        token: bound.token,
-        tokenKey: bound.tokenKey,
-        tokenId: bound.tokenId,
-        avatar: bound.avatar,
-      };
-    } catch (error) {
-      logger.error('provider:bindJurismindToken failed', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : String(error),
-      };
-    }
+    return {
+      success: false,
+      error:
+        'Jurismind SSO compute is disabled. Configure a third-party provider API key instead. ' +
+        'Account/billing will be provided by a future admin backend.',
+    };
   });
 }
 
@@ -2663,10 +2590,6 @@ function mimeToExt(mimeType: string): string {
 
 const OUTBOUND_DIR = join(homedir(), '.openclaw', 'media', 'outbound');
 const LAWCLAW_MEDIA_REF_PREFIX = 'media attached';
-const JURISMIND_PROVIDER_TYPE = 'jurismind';
-const JURISMIND_VISION_PROVIDER = 'jurismind';
-const JURISMIND_VISION_MODEL_ID = 'doubao';
-const JURISMIND_VISION_MODEL = `${JURISMIND_VISION_PROVIDER}/${JURISMIND_VISION_MODEL_ID}`;
 const DEFAULT_CHAT_RPC_TIMEOUT_MS = 30_000;
 const CHAT_SEND_WITH_MEDIA_TIMEOUT_MS = 120_000;
 const VISION_AGENT_ACCEPT_TIMEOUT_MS = 600_000;
@@ -2710,31 +2633,14 @@ function buildLawClawMediaRef(filePath: string, mimeType: string): string {
   return `[${LAWCLAW_MEDIA_REF_PREFIX}: ${filePath} (${mimeType}) | ${filePath}]`;
 }
 
-async function isJurismindVisionRoutingActive(): Promise<boolean> {
-  const defaultProviderId = await getDefaultProvider();
-  if (defaultProviderId) {
-    const provider = await getProvider(defaultProviderId);
-    if (provider?.type === JURISMIND_PROVIDER_TYPE) {
-      const apiKey = await getApiKey(defaultProviderId);
-      if (typeof apiKey === 'string' && apiKey.trim().length > 0) {
-        return true;
-      }
-    }
-  }
-
-  const config = await readOpenClawConfig() as OpenClawConfigLike & {
-    models?: {
-      providers?: Record<string, unknown>;
-    };
-  };
-  const defaults = config?.agents?.defaults;
-  const imageModel = typeof defaults?.imageModel === 'string' ? defaults.imageModel.trim() : '';
-  const pdfModel = typeof defaults?.pdfModel === 'string' ? defaults.pdfModel.trim() : '';
-  const providers = config?.models?.providers;
-  const hasJurismindProvider = !!providers && typeof providers === 'object' && 'jurismind' in providers;
-
-  return hasJurismindProvider
-    && (imageModel === JURISMIND_VISION_MODEL || pdfModel === JURISMIND_VISION_MODEL);
+/**
+ * ADMIN_GAP: Resolve image/pdf-capable model override for media sends.
+ * Currently always null — a future self-hosted admin backend should return
+ * `{ provider, model }` based on configured multimodal model capabilities.
+ * Do not hardcode a commercial provider (e.g. Jurismind/doubao) here.
+ */
+function resolveMultimodalModelOverride(): { provider: string; model: string } | null {
+  return null;
 }
 
 async function prepareMediaPayloadForModel(

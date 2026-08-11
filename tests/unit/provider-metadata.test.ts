@@ -7,10 +7,10 @@ import {
 } from '@/lib/providers';
 
 describe('provider metadata', () => {
-  it('keeps the new setup provider order with Jurismind and Code Plan options first', () => {
+  it('exposes Code Plan options first and hides commercial Jurismind from setup pickers', () => {
     const setupProviderIds = SETUP_PROVIDERS.map((provider) => provider.id);
-    expect(setupProviderIds.slice(0, 3)).toEqual([
-      'jurismind',
+    expect(setupProviderIds).not.toContain('jurismind');
+    expect(setupProviderIds.slice(0, 2)).toEqual([
       'moonshot_code_plan',
       'glm_code_plan',
     ]);

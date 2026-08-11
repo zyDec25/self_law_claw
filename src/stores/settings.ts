@@ -25,7 +25,13 @@ interface SettingsState {
   autoCheckUpdate: boolean;
   autoDownloadUpdate: boolean;
 
-  // UI State
+  // UI State — Activity Rail layout
+  /** Whether the chat ContextPanel (session history) is open. Only shown on Chat route. */
+  contextPanelOpen: boolean;
+  /**
+   * @deprecated Prefer contextPanelOpen. Kept as inverse mirror for older callers/tests.
+   * true means the session panel is hidden (legacy "collapsed sidebar").
+   */
   sidebarCollapsed: boolean;
   devModeUnlocked: boolean;
 
@@ -42,6 +48,8 @@ interface SettingsState {
   setUpdateChannel: (channel: UpdateChannel) => void;
   setAutoCheckUpdate: (value: boolean) => void;
   setAutoDownloadUpdate: (value: boolean) => void;
+  setContextPanelOpen: (value: boolean) => void;
+  /** @deprecated Prefer setContextPanelOpen. Maps true → panel closed. */
   setSidebarCollapsed: (value: boolean) => void;
   setDevModeUnlocked: (value: boolean) => void;
   markSetupComplete: () => void;
@@ -55,6 +63,13 @@ function normalizeLanguage(input: unknown): string {
   return 'en';
 }
 
+function panelState(open: boolean): Pick<SettingsState, 'contextPanelOpen' | 'sidebarCollapsed'> {
+  return {
+    contextPanelOpen: open,
+    sidebarCollapsed: !open,
+  };
+}
+
 const defaultSettings = {
   theme: 'system' as Theme,
   language: normalizeLanguage(navigator.language),
@@ -65,6 +80,7 @@ const defaultSettings = {
   updateChannel: 'stable' as UpdateChannel,
   autoCheckUpdate: true,
   autoDownloadUpdate: false,
+  contextPanelOpen: true,
   sidebarCollapsed: false,
   devModeUnlocked: false,
   setupComplete: false,
@@ -88,7 +104,8 @@ export const useSettingsStore = create<SettingsState>()(
       setUpdateChannel: (updateChannel) => set({ updateChannel }),
       setAutoCheckUpdate: (autoCheckUpdate) => set({ autoCheckUpdate }),
       setAutoDownloadUpdate: (autoDownloadUpdate) => set({ autoDownloadUpdate }),
-      setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
+      setContextPanelOpen: (contextPanelOpen) => set(panelState(contextPanelOpen)),
+      setSidebarCollapsed: (sidebarCollapsed) => set(panelState(!sidebarCollapsed)),
       setDevModeUnlocked: (devModeUnlocked) => set({ devModeUnlocked }),
       markSetupComplete: () => set({ setupComplete: true }),
       markSetupIncomplete: () => set({ setupComplete: false }),
@@ -97,11 +114,24 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: 'clawx-settings',
       merge: (persistedState, currentState) => {
-        const persisted = (persistedState || {}) as Partial<SettingsState>;
+        const persisted = (persistedState || {}) as Partial<SettingsState> & {
+          sidebarCollapsed?: boolean;
+          contextPanelOpen?: boolean;
+        };
+
+        // Migrate legacy sidebarCollapsed → contextPanelOpen when panel flag is missing.
+        let contextPanelOpen = currentState.contextPanelOpen;
+        if (typeof persisted.contextPanelOpen === 'boolean') {
+          contextPanelOpen = persisted.contextPanelOpen;
+        } else if (typeof persisted.sidebarCollapsed === 'boolean') {
+          contextPanelOpen = !persisted.sidebarCollapsed;
+        }
+
         return {
           ...currentState,
           ...persisted,
           language: normalizeLanguage(persisted.language ?? currentState.language),
+          ...panelState(contextPanelOpen),
         };
       },
     }

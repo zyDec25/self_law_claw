@@ -471,7 +471,9 @@ export const CHANNEL_META: Record<ChannelType, ChannelMeta> = {
  * Get primary supported channels (non-plugin, commonly used)
  */
 export function getPrimaryChannels(): ChannelType[] {
-  return ['feishu', 'openclaw-weixin', 'jurismind'];
+  // Jurismind Connector (mobile WebApp pairing) removed from primary UI —
+  // cross-device channel distribution is deferred to a future admin backend.
+  return ['feishu', 'openclaw-weixin'];
 }
 
 export function getChannelIconUrl(type: ChannelType): string | undefined {

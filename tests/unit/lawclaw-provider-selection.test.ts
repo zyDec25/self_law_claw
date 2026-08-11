@@ -160,7 +160,9 @@ describe('lawclaw provider selection helpers', () => {
       'jurismind',
       undefined
     );
-    expect(openclawAuthMock.syncJurismindMultimodalConfig).toHaveBeenCalledWith('sk-jurismind');
+    // Multimodal is no longer synced from Jurismind; legacy config is cleared instead.
+    expect(openclawAuthMock.clearJurismindMultimodalConfig).toHaveBeenCalled();
+    expect(openclawAuthMock.syncJurismindMultimodalConfig).not.toHaveBeenCalled();
   });
 
   it('keeps a user-customized model when default provider refresh uses if-managed', async () => {

@@ -306,7 +306,7 @@ describe('chat:sendWithMedia vision routing', () => {
     return registeredHandlers.get('chat:sendWithMedia');
   }
 
-  it('routes image attachments through the Jurismind vision model without chat.send fallback', async () => {
+  it('sends image attachments via chat.send without Jurismind vision hardcoding', async () => {
     const handler = await registerHandlers();
     expect(handler).toBeTypeOf('function');
 
@@ -326,12 +326,11 @@ describe('chat:sendWithMedia vision routing', () => {
 
     expect(invokeResult.success).toBe(true);
     expect(gatewayRpc).toHaveBeenCalledTimes(1);
+    // ADMIN_GAP: no commercial vision provider/model override until admin backend configures it.
     expect(gatewayRpc).toHaveBeenCalledWith(
-      'agent',
+      'chat.send',
       expect.objectContaining({
         sessionKey: 'agent:lawclaw-main:main',
-        provider: 'jurismind',
-        model: 'doubao',
         attachments: [
           expect.objectContaining({
             mimeType: 'image/png',
@@ -339,11 +338,11 @@ describe('chat:sendWithMedia vision routing', () => {
           }),
         ],
       }),
-      600000,
+      expect.any(Number),
     );
     expect(gatewayRpc).not.toHaveBeenCalledWith(
-      'chat.send',
-      expect.anything(),
+      'agent',
+      expect.objectContaining({ provider: 'jurismind', model: 'doubao' }),
       expect.anything(),
     );
   });
@@ -489,11 +488,10 @@ describe('chat:sendWithMedia vision routing', () => {
 
     expect(invokeResult.success).toBe(true);
     expect(gatewayRpc).toHaveBeenCalledTimes(1);
+    // Legacy openclaw imageModel=jurismind/doubao is ignored; media uses chat.send.
     expect(gatewayRpc).toHaveBeenCalledWith(
-      'agent',
+      'chat.send',
       expect.objectContaining({
-        provider: 'jurismind',
-        model: 'doubao',
         attachments: [
           expect.objectContaining({
             mimeType: 'image/png',
@@ -501,11 +499,11 @@ describe('chat:sendWithMedia vision routing', () => {
           }),
         ],
       }),
-      600000,
+      expect.any(Number),
     );
     expect(gatewayRpc).not.toHaveBeenCalledWith(
-      'chat.send',
-      expect.anything(),
+      'agent',
+      expect.objectContaining({ provider: 'jurismind', model: 'doubao' }),
       expect.anything(),
     );
   });

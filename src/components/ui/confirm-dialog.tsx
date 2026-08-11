@@ -72,7 +72,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      className="animate-in-fade fixed inset-0 z-50 flex items-center justify-center bg-black/50"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -80,7 +80,7 @@ export function ConfirmDialog({
     >
       <div
         className={cn(
-          'mx-4 max-w-md rounded-lg border bg-card p-6 shadow-lg',
+          'animate-in-scale mx-4 max-w-md rounded-lg border bg-card p-6 shadow-lg',
           'focus:outline-none'
         )}
         tabIndex={-1}
@@ -96,7 +96,7 @@ export function ConfirmDialog({
           <Button
             variant={variant === 'destructive' ? 'destructive' : 'default'}
             onClick={handleConfirm}
-            disabled={confirming}
+            loading={confirming}
           >
             {confirmLabel}
           </Button>

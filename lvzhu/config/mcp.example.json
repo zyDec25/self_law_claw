@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "pkulaw-law-semantic": {
+      "url": "https://apim-gw.pkulaw.com/{SERVICE_ID_LAW_SEMANTIC}/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_PKULAW_TOKEN"
+      }
+    },
+    "pkulaw-law-keyword": {
+      "url": "https://apim-gw.pkulaw.com/{SERVICE_ID_LAW_KEYWORD}/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_PKULAW_TOKEN"
+      }
+    },
+    "pkulaw-case-semantic": {
+      "url": "https://apim-gw.pkulaw.com/{SERVICE_ID_CASE_SEMANTIC}/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_PKULAW_TOKEN"
+      }
+    }
+  },
+  "_comment": [
+    "1. 在 https://mcp.pkulaw.com/console 创建应用获取 Token",
+    "2. 在 https://mcp.pkulaw.com/apis 查看各服务 SERVICE_ID",
+    "3. 复制本文件为本地 mcp.json（勿提交 Token）",
+    "4. 网关 host 以法宝控制台最新文档为准（apim-gw / apim-gateway 可能不同）",
+    "5. 接入 OpenClaw/LawClaw 后用 tools/list 核实真实工具名，勿写死第三方文章中的名称"
+  ]
+}

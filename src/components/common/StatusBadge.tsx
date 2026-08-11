@@ -34,10 +34,10 @@ export function StatusBadge({ status, label, showDot = true }: StatusBadgeProps)
         <span
           className={cn(
             'h-1.5 w-1.5 rounded-full',
-            config.variant === 'success' && 'bg-green-600',
-            config.variant === 'secondary' && 'bg-gray-400',
-            config.variant === 'warning' && 'bg-yellow-600 animate-pulse',
-            config.variant === 'destructive' && 'bg-red-600'
+            config.variant === 'success' && 'bg-success',
+            config.variant === 'secondary' && 'bg-muted-foreground/50',
+            config.variant === 'warning' && 'bg-warning animate-pulse',
+            config.variant === 'destructive' && 'bg-destructive'
           )}
         />
       )}

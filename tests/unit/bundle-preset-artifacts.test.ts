@@ -148,24 +148,15 @@ describe('bundle-preset-artifacts official+highlighted validation', () => {
     );
 
     expect(errors.length).toBe(1);
-    expect(errors[0]).toContain('official+highlighted validation failed');
-    expect(errors[0]).toContain('highlighted=True'.toLowerCase());
+    expect(errors[0]).toContain('remote market skill validation failed');
+    expect(errors[0]).toContain('highlighted=true');
   });
 
-  it('fails when local artifact skill is missing official+highlighted in JurisHub', async () => {
+  it('allows local dir skills without LawHub / JurisHub remote validation', async () => {
     const context = createFixture();
     const artifact = createSkillArtifact(context, 'skills/non-official-skill', 'non-official-skill', '1.0.0');
     const fetchImpl = vi.fn(async () => {
-      return new Response(
-        JSON.stringify(
-          createJurishubSearchResponse({
-            slug: 'non-official-skill',
-            highlighted: true,
-            official: false,
-          })
-        ),
-        { status: 200, headers: { 'Content-Type': 'application/json' } }
-      );
+      throw new Error('remote validation must not run for local dir skills');
     });
 
     const errors = await validatePresetManifest(
@@ -189,8 +180,8 @@ describe('bundle-preset-artifacts official+highlighted validation', () => {
       }
     );
 
-    expect(errors.length).toBe(1);
-    expect(errors[0]).toContain('official+highlighted validation failed');
+    expect(errors).toEqual([]);
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('fails closed when JurisHub request errors out', async () => {

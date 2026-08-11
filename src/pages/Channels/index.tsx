@@ -434,7 +434,7 @@ export function Channels() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="rounded-full bg-green-100 p-3 dark:bg-green-900">
+              <div className="rounded-full bg-success/15 p-3">
                 <Power className="h-6 w-6 text-green-600" />
               </div>
               <div>
@@ -447,7 +447,7 @@ export function Channels() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="rounded-full bg-slate-100 p-3 dark:bg-slate-800">
+              <div className="rounded-full bg-muted p-3">
                 <PowerOff className="h-6 w-6 text-slate-600" />
               </div>
               <div>
@@ -461,7 +461,7 @@ export function Channels() {
 
       {/* Gateway Warning */}
       {gatewayStatus.state !== 'running' && (
-        <Card className="border-yellow-500 bg-yellow-50 dark:bg-yellow-900/10">
+        <Card className="border-warning/50 bg-warning/10">
           <CardContent className="py-4 flex items-center gap-3">
             <AlertCircle className="h-5 w-5 text-yellow-500" />
             <span className="text-yellow-700 dark:text-yellow-400">
@@ -529,7 +529,7 @@ export function Channels() {
               return (
                 <button
                   key={type}
-                  className={`p-4 rounded-lg border transition-colors text-left relative ${isConfigured ? 'border-green-500/50 bg-green-500/5' : ''} ${isComingSoon ? 'opacity-60 cursor-not-allowed' : 'hover:bg-accent'}`}
+                  className={`p-4 rounded-lg border transition-colors text-left relative ${isConfigured ? 'border-success/50 bg-success/5' : ''} ${isComingSoon ? 'opacity-60 cursor-not-allowed' : 'hover:bg-accent'}`}
                   onClick={() => {
                     if (isJurismind) {
                       setShowJurismindHint(true);
@@ -559,7 +559,7 @@ export function Channels() {
                       {t('comingSoonBadge')}
                     </Badge>
                   ) : isConfigured ? (
-                    <Badge className="absolute top-2 right-2 text-xs bg-green-600 hover:bg-green-600">
+                    <Badge className="absolute top-2 right-2 text-xs bg-success text-success-foreground hover:bg-success">
                       {t('configuredBadge')}
                     </Badge>
                   ) : meta.isPlugin ? (
@@ -612,7 +612,9 @@ export function Channels() {
                   <span
                     className={cn(
                       'inline-block h-2.5 w-2.5 rounded-full',
-                      jurismindConnected ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.7)]' : 'bg-slate-400'
+                      jurismindConnected
+                        ? 'bg-success shadow-[0_0_8px_hsl(var(--success)/0.55)]'
+                        : 'bg-muted-foreground/50'
                     )}
                   />
                   {jurismindConnected
@@ -1273,7 +1275,7 @@ function AddChannelDialog({
 
               {/* Validation Results */}
               {validationResult && (
-                <div className={`p-4 rounded-lg text-sm ${validationResult.valid ? 'bg-green-500/10 text-green-600 dark:text-green-400' : 'bg-destructive/10 text-destructive'
+                <div className={`p-4 rounded-lg text-sm ${validationResult.valid ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive'
                   }`}>
                   <div className="flex items-start gap-2">
                     {validationResult.valid ? (

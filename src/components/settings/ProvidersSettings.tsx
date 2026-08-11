@@ -143,7 +143,9 @@ export function ProvidersSettings() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {providers.map((provider) => (
+          {providers
+            .filter((provider) => provider.type !== 'jurismind')
+            .map((provider) => (
             <ProviderCard
               key={provider.id}
               provider={provider}
@@ -159,9 +161,6 @@ export function ProvidersSettings() {
                   payload.updates || {},
                   payload.newApiKey
                 );
-                if (provider.type === 'jurismind') {
-                  await setDefaultProvider(provider.id);
-                }
                 setEditingProvider(null);
               }}
               onValidateKey={(key, options) => validateApiKey(provider.id, key, options)}
@@ -405,7 +404,7 @@ function ProviderCard({
                   href={typeInfo.apiKeyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1 text-xs text-blue-600 hover:underline dark:text-blue-400"
+                  className="flex items-center gap-1 text-xs text-primary hover:underline"
                   tabIndex={-1}
                 >
                   {t('aiProviders.oauth.getApiKey')} <ExternalLink className="h-3 w-3" />
@@ -709,9 +708,11 @@ function AddProviderDialog({
     await window.electron.ipcRenderer.invoke('provider:cancelOAuth');
   };
 
-  // Only custom can be added multiple times.
+  // Only custom can be added multiple times. Commercial Jurismind SSO is hidden.
   const availableTypes = PROVIDER_TYPE_INFO.filter(
-    (t) => t.id === 'custom' || !existingTypes.has(t.id),
+    (t) =>
+      t.id !== 'jurismind' &&
+      (t.id === 'custom' || !existingTypes.has(t.id)),
   );
 
   const handleAdd = async () => {
@@ -848,7 +849,7 @@ function AddProviderDialog({
                           void handleBindJurismindToken();
                         }
                       }}
-                      className="ml-3 text-sm text-blue-600 hover:underline disabled:pointer-events-none disabled:opacity-50 dark:text-blue-400"
+                      className="ml-3 text-sm text-primary hover:underline disabled:pointer-events-none disabled:opacity-50"
                       disabled={jurismindBinding}
                     >
                       {jurismindBinding ? t('aiProviders.dialog.binding') : t('aiProviders.dialog.rebind')}
@@ -901,7 +902,7 @@ function AddProviderDialog({
                         href={typeInfo.apiKeyUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-xs text-blue-600 hover:underline dark:text-blue-400"
+                        className="flex items-center gap-1 text-xs text-primary hover:underline"
                         tabIndex={-1}
                       >
                         {t('aiProviders.oauth.getApiKey')} <ExternalLink className="h-3 w-3" />

@@ -12,15 +12,14 @@ describe('skills page source guard', () => {
     expect(source).not.toContain("setSelectedSource('built-in')");
   });
 
-  it('renders a dedicated installed state for jurishub marketplace cards', () => {
+  it('disables LawHub remote market and shows admin-backend gap placeholder', () => {
     const source = readFileSync(resolve(process.cwd(), 'src/pages/Skills/index.tsx'), 'utf8');
 
-    expect(source).toContain("const jurismindhubInstalledCount = visibleSkills.filter(");
     expect(source).toContain("t('tabs.installedWithCount', { count: visibleSkills.length })");
-    expect(source).toContain("t('tabs.jurismindhubWithCount', { count: jurismindhubInstalledCount })");
-    expect(source).toContain("{t('tabs.installed')}");
-    expect(source).toContain('className="min-w-0 flex-1 leading-5"');
-    expect(source).toContain('className="h-auto shrink-0 whitespace-nowrap px-1.5 py-0.5 text-[10px] leading-none"');
-    expect(source).toContain('variant="destructive"');
+    expect(source).toContain("t('tabs.remoteDistribution')");
+    expect(source).toContain("t('remoteGap.title')");
+    expect(source).toContain('LawHub package import disabled');
+    expect(source).not.toContain("{renderMarketplaceContent('jurismindhub')}");
+    expect(source).not.toContain("t('tabs.jurismindhubWithCount', { count: jurismindhubInstalledCount })");
   });
 });

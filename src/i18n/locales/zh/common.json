@@ -12,7 +12,11 @@
         "devConsole": "开发者控制台",
         "deleteSessionConfirm": "确定删除会话“{{label}}”吗？",
         "expandSidebar": "展开侧边栏",
-        "collapseSidebar": "折叠侧边栏"
+        "collapseSidebar": "折叠侧边栏",
+        "activityRail": "主导航",
+        "sessionPanel": "会话",
+        "expandSessionPanel": "显示会话历史",
+        "collapseSessionPanel": "隐藏会话历史"
     },
     "actions": {
         "save": "保存",

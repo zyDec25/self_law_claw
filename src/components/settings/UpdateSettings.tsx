@@ -214,7 +214,7 @@ export function UpdateSettings() {
 
       {/* Error Details */}
       {status === 'error' && error && (
-        <div className="rounded-lg bg-red-50 dark:bg-red-900/10 p-4 text-red-600 dark:text-red-400 text-sm">
+        <div className="rounded-lg bg-destructive/10 p-4 text-destructive text-sm">
           <p className="font-medium mb-1">{t('updates.errorDetails')}</p>
           <p>{error}</p>
         </div>

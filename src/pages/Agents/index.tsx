@@ -135,7 +135,7 @@ export function Agents() {
       </div>
 
       {gatewayStatus.state !== 'running' && (
-        <div className="rounded-xl border border-yellow-500/40 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-700 dark:text-yellow-300">
+        <div className="rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
           {t('gatewayWarning')}
         </div>
       )}

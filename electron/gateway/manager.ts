@@ -27,7 +27,6 @@ import {
   sanitizeOpenClawConfig,
   syncBrowserConfigToOpenClaw,
   syncGatewayTokenToConfig,
-  syncJurismindMultimodalConfig,
 } from '../utils/openclaw-auth';
 import { applyProviderEnvFallbacks } from './provider-env';
 import { GatewayEventType, JsonRpcNotification, isNotification, isResponse } from './protocol';
@@ -1197,18 +1196,11 @@ export class GatewayManager extends EventEmitter {
     }
 
     try {
-      const defaultProviderId = await getDefaultProvider();
-      const defaultProvider = defaultProviderId ? await getProvider(defaultProviderId) : null;
-      const jurismindApiKey = resolvedProviderEnv.JURISMIND_API_KEY?.trim();
-      const hasJurismindKey =
-        jurismindApiKey && !jurismindApiKey.startsWith('__CLAWX_PLACEHOLDER_');
-      if (defaultProvider?.type === 'jurismind' && hasJurismindKey) {
-        syncJurismindMultimodalConfig(jurismindApiKey);
-      } else {
-        clearJurismindMultimodalConfig();
-      }
+      // ADMIN_GAP: multimodal (image/pdf) model defaults will come from admin backend.
+      // Always clear legacy Jurismind-hardcoded imageModel/pdfModel on Gateway start.
+      clearJurismindMultimodalConfig();
     } catch (err) {
-      logger.warn('Failed to sync Jurismind multimodal config to openclaw.json:', err);
+      logger.warn('Failed to clear legacy Jurismind multimodal config from openclaw.json:', err);
     }
 
     const uvEnv = await getUvMirrorEnv();

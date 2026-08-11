@@ -12,7 +12,11 @@
         "devConsole": "Developer Console",
         "deleteSessionConfirm": "Are you sure you want to delete session \"{{label}}\"?",
         "expandSidebar": "Expand Sidebar",
-        "collapseSidebar": "Collapse Sidebar"
+        "collapseSidebar": "Collapse Sidebar",
+        "activityRail": "Main navigation",
+        "sessionPanel": "Sessions",
+        "expandSessionPanel": "Show session history",
+        "collapseSessionPanel": "Hide session history"
     },
     "actions": {
         "save": "Save",

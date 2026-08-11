@@ -2,8 +2,8 @@
  * Skills Page
  * Browse and manage AI skills
  */
-import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import {
   Search,
   Puzzle,
@@ -15,10 +15,7 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  ShieldCheck,
   ChevronRight,
-  Sparkles,
-  Download,
   Trash2,
   Globe,
   FileCode,
@@ -31,7 +28,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -39,17 +35,10 @@ import { useSkillsStore, type SkillsMarket } from '@/stores/skills';
 import { useGatewayStore } from '@/stores/gateway';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import jurisHubLogo from '@/assets/jurismind.svg';
-import {
-  JURISHUB_PAGE_SIZE,
-  paginateJurisHubSkills,
-  sortJurisHubSkills,
-  type JurisHubSortMode,
-} from '@/pages/Skills/jurishub-market';
 import { isVisibleInstalledSkill } from '@/pages/Skills/installed-visibility';
-import { shouldAutoRefreshMarketplaceOnClear } from '@/pages/Skills/marketplace-query';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import type { Skill, MarketplaceSkill } from '@/types/skill';
+import type { Skill } from '@/types/skill';
 import { useTranslation } from 'react-i18next';
 
 
@@ -58,13 +47,6 @@ function getReadmeChannelBySkill(skill: Skill): 'clawhub:openSkillReadme' | 'jur
     return 'jurismindhub:openSkillReadme';
   }
   return 'clawhub:openSkillReadme';
-}
-
-function getOpenSkillPageChannel(market: SkillsMarket): 'clawhub:openSkillPage' | 'jurismindhub:openSkillPage' {
-  if (market === 'jurismindhub') {
-    return 'jurismindhub:openSkillPage';
-  }
-  return 'clawhub:openSkillPage';
 }
 
 // Skill detail dialog component
@@ -377,185 +359,6 @@ function SkillDetailDialog({ skill, onClose, onToggle }: SkillDetailDialogProps)
   );
 }
 
-// Marketplace skill card component
-interface MarketplaceSkillCardProps {
-  market: SkillsMarket;
-  skill: MarketplaceSkill;
-  isInstalling: boolean;
-  isInstalled: boolean;
-  onInstall: () => void;
-  onUninstall: () => void;
-}
-
-function MarketplaceSkillCard({
-  market,
-  skill,
-  isInstalling,
-  isInstalled,
-  onInstall,
-  onUninstall
-}: MarketplaceSkillCardProps) {
-  const { t } = useTranslation('skills');
-  const handleCardClick = () => {
-    window.electron.ipcRenderer.invoke(getOpenSkillPageChannel(market), skill.slug);
-  };
-
-  return (
-    <Card
-      className="hover:border-primary/50 transition-colors cursor-pointer group"
-      onClick={handleCardClick}
-    >
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-xl group-hover:scale-110 transition-transform">
-              📦
-            </div>
-            <div className="min-w-0">
-              <CardTitle className="text-base group-hover:text-primary transition-colors">
-                <div className="flex items-start gap-2">
-                  <span className="min-w-0 flex-1 leading-5">{skill.name}</span>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    {skill.isOfficial && (
-                      <Badge
-                        variant="secondary"
-                        className="h-auto shrink-0 whitespace-nowrap px-1.5 py-0.5 text-[10px] leading-none"
-                      >
-                        {t('jurismindhub.officialBadge')}
-                      </Badge>
-                    )}
-                    {isInstalled && (
-                      <Badge
-                        variant="success"
-                        className="h-auto shrink-0 whitespace-nowrap px-1.5 py-0.5 text-[10px] leading-none"
-                      >
-                        {t('tabs.installed')}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              </CardTitle>
-              <CardDescription className="text-xs flex items-center gap-2">
-                {skill.version && <span>v{skill.version}</span>}
-                {skill.author && (
-                  <>
-                    <span>|</span>
-                    <span>{skill.author}</span>
-                  </>
-                )}
-              </CardDescription>
-            </div>
-          </div>
-          <div onClick={(e) => e.stopPropagation()}>
-            <AnimatePresence mode="wait">
-              {isInstalled ? (
-                <motion.div
-                  key="uninstall"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                >
-                  <Button
-                    variant="destructive"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={onUninstall}
-                    disabled={isInstalling}
-                    asChild
-                  >
-                    <motion.button whileTap={{ scale: 0.9 }}>
-                      {isInstalling ? (
-                        <div className="flex items-center justify-center gap-0.5">
-                          {[0, 1, 2].map((i) => (
-                            <motion.span
-                              key={i}
-                              className="w-1 h-1 bg-current rounded-full"
-                              animate={{
-                                opacity: [0.3, 1, 0.3],
-                                scale: [0.8, 1, 0.8],
-                              }}
-                              transition={{
-                                duration: 0.8,
-                                repeat: Infinity,
-                                delay: i * 0.15,
-                              }}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                    </motion.button>
-                  </Button>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="install"
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                >
-                  <Button
-                    variant="default"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={onInstall}
-                    disabled={isInstalling}
-                    asChild
-                  >
-                    <motion.button whileTap={{ scale: 0.9 }}>
-                      {isInstalling ? (
-                        <div className="flex items-center justify-center gap-0.5">
-                          {[0, 1, 2].map((i) => (
-                            <motion.span
-                              key={i}
-                              className="w-1 h-1 bg-current rounded-full"
-                              animate={{
-                                opacity: [0.3, 1, 0.3],
-                                scale: [0.8, 1, 0.8],
-                              }}
-                              transition={{
-                                duration: 0.8,
-                                repeat: Infinity,
-                                delay: i * 0.15,
-                              }}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <Download className="h-4 w-4" />
-                      )}
-                    </motion.button>
-                  </Button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-          {skill.description}
-        </p>
-        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-          {skill.downloads !== undefined && (
-            <div className="flex items-center gap-1">
-              <Download className="h-3 w-3" />
-              {skill.downloads.toLocaleString()}
-            </div>
-          )}
-          {skill.stars !== undefined && (
-            <div className="flex items-center gap-1">
-              <Sparkles className="h-3 w-3" />
-              {skill.stars.toLocaleString()}
-            </div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
 export function Skills() {
   const {
     skills,
@@ -564,33 +367,13 @@ export function Skills() {
     fetchSkills,
     enableSkill,
     disableSkill,
-    searchResultsByMarket,
-    searchingByMarket,
-    searchErrorByMarket,
-    searchSkills,
-    installSkill,
     uninstallSkill,
-    installing
   } = useSkillsStore();
   const { t } = useTranslation('skills');
   const gatewayStatus = useGatewayStore((state) => state.status);
   const [searchQuery, setSearchQuery] = useState('');
-  const [marketplaceQueries, setMarketplaceQueries] = useState<Record<SkillsMarket, string>>({
-    clawhub: '',
-    jurismindhub: '',
-  });
-  const [jurisHubSortMode, setJurisHubSortMode] = useState<JurisHubSortMode>('createdAt');
-  const [jurisHubPage, setJurisHubPage] = useState(1);
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
   const [activeTab, setActiveTab] = useState<'all' | SkillsMarket>('all');
-  const previousMarketplaceQueriesRef = useRef<Record<SkillsMarket, string>>({
-    clawhub: '',
-    jurismindhub: '',
-  });
-  const marketplaceDiscoveryAttemptedRef = useRef<Record<SkillsMarket, boolean>>({
-    clawhub: false,
-    jurismindhub: false,
-  });
 
   const isGatewayRunning = gatewayStatus.state === 'running';
   const [showGatewayWarning, setShowGatewayWarning] = useState(false);
@@ -620,9 +403,6 @@ export function Skills() {
   }, [fetchSkills, isGatewayRunning]);
 
   const visibleSkills = skills.filter(isVisibleInstalledSkill);
-  const jurismindhubInstalledCount = visibleSkills.filter(
-    (skill) => skill.installSource === 'jurismindhub'
-  ).length;
 
   // Filter skills
   const filteredSkills = visibleSkills
@@ -685,74 +465,7 @@ export function Skills() {
       .catch(console.error);
   }, []);
 
-  const jurismindhubSortedResults = useMemo(
-    () => sortJurisHubSkills(searchResultsByMarket.jurismindhub || [], jurisHubSortMode),
-    [searchResultsByMarket.jurismindhub, jurisHubSortMode]
-  );
-  const jurismindhubPagination = useMemo(
-    () => paginateJurisHubSkills(jurismindhubSortedResults, jurisHubPage, JURISHUB_PAGE_SIZE),
-    [jurismindhubSortedResults, jurisHubPage]
-  );
-  const jurismindhubTotalPages = jurismindhubPagination.totalPages;
-  const jurismindhubCurrentPage = jurismindhubPagination.page;
-  const jurismindhubPagedResults = jurismindhubPagination.items;
-
-  useEffect(() => {
-    if (jurisHubPage > jurismindhubTotalPages) {
-      setJurisHubPage(jurismindhubTotalPages);
-    }
-  }, [jurisHubPage, jurismindhubTotalPages]);
-
-  const setMarketplaceQuery = useCallback((market: SkillsMarket, value: string) => {
-    setMarketplaceQueries((state) => ({
-      ...state,
-      [market]: value,
-    }));
-    if (market === 'jurismindhub') {
-      setJurisHubPage(1);
-    }
-  }, []);
-
-  // Handle install
-  const handleInstall = useCallback(async (market: SkillsMarket, slug: string) => {
-    try {
-      await installSkill(market, slug);
-      // Automatically enable after install
-      // We need to find the skill id which is usually the slug
-      await enableSkill(slug);
-      toast.success(t('toast.installed'));
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      if (['installTimeoutError', 'installRateLimitError'].includes(errorMessage)) {
-        toast.error(t(`toast.${errorMessage}`, { path: skillsDirPath }), { duration: 10000 });
-      } else {
-        toast.error(t('toast.failedInstall') + ': ' + errorMessage);
-      }
-    }
-  }, [installSkill, enableSkill, t, skillsDirPath]);
-
-  // Initial marketplace load (Discovery)
-  useEffect(() => {
-    if (activeTab === 'all') {
-      return;
-    }
-    const market = activeTab;
-    const query = marketplaceQueries[market];
-
-    if (query.trim()) {
-      return;
-    }
-    if (searchingByMarket[market]) {
-      return;
-    }
-    if (marketplaceDiscoveryAttemptedRef.current[market]) {
-      return;
-    }
-    marketplaceDiscoveryAttemptedRef.current[market] = true;
-    searchSkills(market, '');
-  }, [activeTab, marketplaceQueries, searchingByMarket, searchSkills]);
-
-  // Handle uninstall
+  // Handle uninstall of already-installed skills (local or legacy market source)
   const handleUninstall = useCallback(async (market: SkillsMarket, slug: string) => {
     try {
       await uninstallSkill(market, slug);
@@ -761,218 +474,6 @@ export function Skills() {
       toast.error(t('toast.failedUninstall') + ': ' + String(err));
     }
   }, [uninstallSkill, t]);
-
-  const handleMarketplaceSearch = useCallback(
-    (market: SkillsMarket, event: React.FormEvent) => {
-      event.preventDefault();
-      marketplaceDiscoveryAttemptedRef.current[market] = true;
-      if (market === 'jurismindhub') {
-        setJurisHubPage(1);
-      }
-      searchSkills(market, marketplaceQueries[market]);
-    },
-    [marketplaceQueries, searchSkills]
-  );
-
-  // Auto-refresh the active marketplace only when query transitions from non-empty to empty.
-  // This avoids duplicate auto-discovery requests when switching tabs.
-  useEffect(() => {
-    if (activeTab === 'all') {
-      previousMarketplaceQueriesRef.current = marketplaceQueries;
-      return;
-    }
-
-    const currentQuery = marketplaceQueries[activeTab];
-    const previousQuery = previousMarketplaceQueriesRef.current[activeTab];
-    previousMarketplaceQueriesRef.current = marketplaceQueries;
-
-    if (
-      marketplaceDiscoveryAttemptedRef.current[activeTab] &&
-      shouldAutoRefreshMarketplaceOnClear(previousQuery, currentQuery)
-    ) {
-      searchSkills(activeTab, '');
-    }
-  }, [activeTab, marketplaceQueries, searchSkills]);
-
-  const renderMarketplaceContent = (market: SkillsMarket) => {
-    const query = marketplaceQueries[market];
-    const searching = searchingByMarket[market];
-    const searchError = searchErrorByMarket[market];
-    const rawMarketResults = searchResultsByMarket[market] || [];
-    const isJurisHubMarket = market === 'jurismindhub';
-    const marketResults = isJurisHubMarket ? jurismindhubPagedResults : rawMarketResults;
-    const marketResultCount = isJurisHubMarket ? jurismindhubSortedResults.length : rawMarketResults.length;
-
-    return (
-      <div className="flex flex-col gap-4">
-        <Card className="border-muted/50 bg-muted/20">
-          <CardContent className="py-4 flex items-start gap-3">
-            <ShieldCheck className="h-5 w-5 text-muted-foreground mt-0.5" />
-            <div className="text-muted-foreground">
-              {t(`${market}.securityNote`)}
-            </div>
-          </CardContent>
-        </Card>
-        <div className="flex gap-4 flex-wrap">
-          <form onSubmit={(event) => handleMarketplaceSearch(market, event)} className="flex-1 flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder={t('searchMarketplace')}
-                value={query}
-                onChange={(event) => setMarketplaceQuery(market, event.target.value)}
-                className="pl-9 pr-9"
-              />
-              {query && (
-                <button
-                  type="button"
-                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
-                  onClick={() => setMarketplaceQuery(market, '')}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-            <Button type="submit" disabled={searching} className="min-w-[100px]" asChild>
-              <motion.button whileTap={{ scale: 0.98 }}>
-                <AnimatePresence mode="wait" initial={false}>
-                  {searching ? (
-                    <motion.div
-                      key="searching"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      className="flex items-center justify-center gap-1"
-                    >
-                      {[0, 1, 2].map((i) => (
-                        <motion.span
-                          key={i}
-                          className="w-1.5 h-1.5 bg-current rounded-full"
-                          animate={{
-                            opacity: [0.3, 1, 0.3],
-                            scale: [0.8, 1, 0.8],
-                          }}
-                          transition={{
-                            duration: 0.8,
-                            repeat: Infinity,
-                            delay: i * 0.15,
-                          }}
-                        />
-                      ))}
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key="search"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                    >
-                      {t('searchButton')}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.button>
-            </Button>
-          </form>
-          {isJurisHubMarket && (
-            <div className="w-[180px]">
-              <Select
-                value={jurisHubSortMode}
-                onChange={(event) => {
-                  setJurisHubSortMode(event.target.value as JurisHubSortMode);
-                  setJurisHubPage(1);
-                }}
-                disabled={searching}
-              >
-                <option value="createdAt">{t('jurismindhub.sort.createdAt')}</option>
-                <option value="stars">{t('jurismindhub.sort.stars')}</option>
-                <option value="downloads">{t('jurismindhub.sort.downloads')}</option>
-              </Select>
-            </div>
-          )}
-        </div>
-
-        {searchError && (
-          <Card className="border-destructive/50 bg-destructive/5">
-            <CardContent className="py-3 text-sm text-destructive flex items-center gap-2">
-              <AlertCircle className="h-4 w-4" />
-              <span>{t(`${market}.searchError`)}</span>
-            </CardContent>
-          </Card>
-        )}
-
-        {marketResultCount > 0 ? (
-          <>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {marketResults.map((skill) => {
-                const isInstalled = skills.some(
-                  (installedSkill) => installedSkill.id === skill.slug || installedSkill.name === skill.name
-                );
-                return (
-                  <MarketplaceSkillCard
-                    key={skill.slug}
-                    market={market}
-                    skill={skill}
-                    isInstalling={!!installing[skill.slug]}
-                    isInstalled={isInstalled}
-                    onInstall={() => handleInstall(market, skill.slug)}
-                    onUninstall={() => handleUninstall(market, skill.slug)}
-                  />
-                );
-              })}
-            </div>
-            {isJurisHubMarket && (
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">
-                  {t('jurismindhub.pagination.total', { count: marketResultCount })}
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setJurisHubPage((page) => Math.max(1, page - 1))}
-                    disabled={searching || jurismindhubCurrentPage <= 1}
-                  >
-                    {t('jurismindhub.pagination.prev')}
-                  </Button>
-                  <span className="text-sm text-muted-foreground min-w-[108px] text-center">
-                    {t('jurismindhub.pagination.pageInfo', {
-                      page: jurismindhubCurrentPage,
-                      total: jurismindhubTotalPages,
-                    })}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setJurisHubPage((page) => Math.min(jurismindhubTotalPages, page + 1))
-                    }
-                    disabled={searching || jurismindhubCurrentPage >= jurismindhubTotalPages}
-                  >
-                    {t('jurismindhub.pagination.next')}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <Card>
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Package className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium mb-2">{t(`${market}.title`)}</h3>
-              <p className="text-muted-foreground text-center max-w-sm">
-                {searching
-                  ? t(`${market}.searching`)
-                  : query
-                    ? t(`${market}.noResults`)
-                    : t(`${market}.emptyPrompt`)}
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    );
-  };
 
   if (loading) {
     return (
@@ -1008,7 +509,7 @@ export function Skills() {
 
       {/* Gateway Warning */}
       {showGatewayWarning && (
-        <Card className="border-yellow-500 bg-yellow-50 dark:bg-yellow-900/10">
+        <Card className="border-warning/50 bg-warning/10">
           <CardContent className="py-4 flex items-center gap-3">
             <AlertCircle className="h-5 w-5 text-yellow-600" />
             <span className="text-yellow-700 dark:text-yellow-400">
@@ -1027,7 +528,7 @@ export function Skills() {
           </TabsTrigger>
           <TabsTrigger value="jurismindhub" className="gap-2">
             <img src={jurisHubLogo} alt="" aria-hidden className="h-4 w-4 rounded-[2px]" />
-            {t('tabs.jurismindhubWithCount', { count: jurismindhubInstalledCount })}
+            {t('tabs.remoteDistribution')}
           </TabsTrigger>
           {/* <TabsTrigger value="bundles" className="gap-2">
             <Package className="h-4 w-4" />
@@ -1157,7 +658,24 @@ export function Skills() {
         </TabsContent>
 
         <TabsContent value="jurismindhub" className="space-y-6 mt-6">
-          {renderMarketplaceContent('jurismindhub')}
+          {/* LawHub package import disabled; remote catalog is an admin-backend gap. */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Package className="h-4 w-4" />
+                {t('remoteGap.title')}
+              </CardTitle>
+              <CardDescription>{t('remoteGap.subtitle')}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm text-muted-foreground">
+              <p>{t('remoteGap.body')}</p>
+              <ul className="list-disc pl-5 space-y-1">
+                <li>{t('remoteGap.itemLocal')}</li>
+                <li>{t('remoteGap.itemAdmin')}</li>
+                <li>{t('remoteGap.itemNoLawhub')}</li>
+              </ul>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* <TabsContent value="bundles" className="space-y-6 mt-6">

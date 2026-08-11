@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MainLayout } from '@/components/layout/MainLayout';
+import { ActivityRail } from '@/components/layout/ActivityRail';
+import { ContextPanel, useChatSessionBootstrap } from '@/components/layout/ContextPanel';
 import { ChatToolbar } from '@/pages/Chat/ChatToolbar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { useChatStore } from '@/stores/chat';
@@ -19,9 +21,35 @@ vi.mock('react-i18next', async () => {
   };
 });
 
-describe('sidebar clawx alignment', () => {
+function BootstrapHost() {
+  useChatSessionBootstrap();
+  return null;
+}
+
+function renderShell(initialPath = '/') {
+  return render(
+    <TooltipProvider>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Routes>
+          <Route element={<MainLayout />}>
+            <Route path="/" element={<div>chat-main</div>} />
+            <Route path="/dashboard" element={<div>dashboard-main</div>} />
+            <Route path="/agents" element={<div>agents-main</div>} />
+            <Route path="/channels" element={<div>channels-main</div>} />
+            <Route path="/skills" element={<div>skills-main</div>} />
+            <Route path="/cron" element={<div>cron-main</div>} />
+            <Route path="/settings/*" element={<div>settings-main</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </TooltipProvider>,
+  );
+}
+
+describe('activity rail layout', () => {
   beforeEach(() => {
     useSettingsStore.setState({
+      contextPanelOpen: true,
       sidebarCollapsed: false,
       devModeUnlocked: false,
     });
@@ -89,35 +117,40 @@ describe('sidebar clawx alignment', () => {
     });
   });
 
-  it('renders the latest clawx-style buckets, delete entry, and footer settings', () => {
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <Sidebar />
-      </MemoryRouter>,
-    );
+  it('shows activity rail + session panel on chat with history and module links', () => {
+    renderShell('/');
 
-    expect(screen.getByText('劳有钳')).toBeInTheDocument();
-    const newChatButton = screen.getByRole('button', { name: 'common:sidebar.newChat' });
-    const historyBucket = screen.getByText('chat:historyBuckets.older');
-    const channelsLink = screen.getByRole('link', { name: 'sidebar.channels' });
-
-    expect(newChatButton).toBeInTheDocument();
-    expect(historyBucket).toBeInTheDocument();
+    expect(screen.getByLabelText('sidebar.activityRail')).toBeInTheDocument();
+    expect(screen.getByLabelText('sidebar.sessionPanel')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'sidebar.newChat' })).toBeInTheDocument();
+    expect(screen.getByText('chat:historyBuckets.older')).toBeInTheDocument();
     expect(screen.getByText('Draft memo')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Delete session' }).length).toBeGreaterThan(0);
-    expect(newChatButton.compareDocumentPosition(historyBucket) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(historyBucket.compareDocumentPosition(channelsLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-    const links = screen.getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual([
-      'sidebar.agents',
-      'sidebar.channels',
-      'sidebar.skills',
-      'sidebar.cronTasks',
-      'sidebar.dashboard',
-      'common:sidebar.settings',
-    ]);
-    expect(links.at(-1)).toHaveTextContent('common:sidebar.settings');
+    // Rail module links (icon-only, labels via aria-label)
+    expect(screen.getByRole('link', { name: 'sidebar.chat' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'sidebar.agents' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'sidebar.channels' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'sidebar.skills' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'sidebar.cronTasks' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'sidebar.dashboard' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'sidebar.settings' })).toBeInTheDocument();
+  });
+
+  it('hides session panel on non-chat routes so main stage is full width', () => {
+    renderShell('/dashboard');
+
+    expect(screen.getByLabelText('sidebar.activityRail')).toBeInTheDocument();
+    expect(screen.queryByLabelText('sidebar.sessionPanel')).not.toBeInTheDocument();
+    expect(screen.getByText('dashboard-main')).toBeInTheDocument();
+  });
+
+  it('hides session panel when contextPanelOpen is false even on chat', () => {
+    useSettingsStore.setState({ contextPanelOpen: false, sidebarCollapsed: true });
+    renderShell('/');
+
+    expect(screen.getByLabelText('sidebar.activityRail')).toBeInTheDocument();
+    expect(screen.queryByLabelText('sidebar.sessionPanel')).not.toBeInTheDocument();
   });
 
   it('shows the current conversation target in the chat toolbar', () => {
@@ -132,7 +165,7 @@ describe('sidebar clawx alignment', () => {
     expect(screen.getByText('LawClaw')).toBeInTheDocument();
   });
 
-  it('waits for gatewayReady before loading sessions and history, matching ClawX startup behavior', async () => {
+  it('waits for gatewayReady before loading sessions and history', async () => {
     let resolveSessions: (() => void) | null = null;
     const sessionsPromise = new Promise<void>((resolve) => {
       resolveSessions = resolve;
@@ -149,9 +182,11 @@ describe('sidebar clawx alignment', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/']}>
-        <Sidebar />
-      </MemoryRouter>,
+      <TooltipProvider>
+        <MemoryRouter>
+          <BootstrapHost />
+        </MemoryRouter>
+      </TooltipProvider>,
     );
 
     await waitFor(() => {
@@ -187,7 +222,7 @@ describe('sidebar clawx alignment', () => {
     });
   });
 
-  it('shows a history sync hint while the gateway is ready but sessions are still loading', () => {
+  it('shows a history sync hint while sessions are still loading', () => {
     useChatStore.setState({
       sessions: [],
       sessionsLoading: true,
@@ -195,16 +230,18 @@ describe('sidebar clawx alignment', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/']}>
-        <Sidebar />
-      </MemoryRouter>,
+      <TooltipProvider>
+        <MemoryRouter initialEntries={['/']}>
+          <ContextPanel />
+        </MemoryRouter>
+      </TooltipProvider>,
     );
 
     expect(screen.getByText('chat:historyLoading.sidebarTitle')).toBeInTheDocument();
     expect(screen.getByText('chat:historyLoading.sidebarSubtitle')).toBeInTheDocument();
   });
 
-  it('loads history quietly so startup and re-entry never block the chat view', async () => {
+  it('loads history quietly on non-chat routes via layout bootstrap', async () => {
     const loadSessions = vi.fn().mockResolvedValue(undefined);
     const loadHistory = vi.fn().mockResolvedValue(undefined);
 
@@ -217,15 +254,24 @@ describe('sidebar clawx alignment', () => {
       loadHistory,
     });
 
-    render(
-      <MemoryRouter initialEntries={['/dashboard']}>
-        <Sidebar />
-      </MemoryRouter>,
-    );
+    renderShell('/dashboard');
 
     await waitFor(() => {
       expect(loadSessions).toHaveBeenCalledTimes(1);
       expect(loadHistory).toHaveBeenCalledWith(true, { force: true });
     });
+  });
+
+  it('renders ActivityRail icon links without text labels', () => {
+    render(
+      <TooltipProvider>
+        <MemoryRouter>
+          <ActivityRail />
+        </MemoryRouter>
+      </TooltipProvider>,
+    );
+
+    const chatLink = screen.getByRole('link', { name: 'sidebar.chat' });
+    expect(chatLink.textContent?.trim()).toBe('');
   });
 });

@@ -3,6 +3,7 @@ import {
   getAllProviders,
   getApiKey,
   getDefaultProvider,
+  getProvider,
   saveProvider,
 } from './secure-storage';
 import {
@@ -250,27 +251,11 @@ export async function migrateJurismindProviderModel(
     }
   }
 
-  let rewroteDefaultModel = false;
+  // No longer rewrite lawclaw-main onto jurismind/* managed models — commercial SSO is disabled.
+  const rewroteDefaultModel = false;
   const cleanedInvalidApiKeyConfig = deps.cleanupOpenClawProviderApiKeyConfig(
     JURISMIND_PROVIDER_TYPE
   );
-  const defaultProviderId = await deps.getDefaultProvider();
-  if (defaultProviderId) {
-    const defaultProvider = providers.find((provider) => provider.id === defaultProviderId);
-    const currentPrimary = deps.getOpenClawAgentModelPrimary(LAWCLAW_AGENT_ID);
-    if (
-      defaultProvider?.type === JURISMIND_PROVIDER_TYPE
-      && currentPrimary
-      && JURISMIND_LEGACY_MODELS.has(currentPrimary)
-    ) {
-      deps.setOpenClawAgentModel(
-        LAWCLAW_AGENT_ID,
-        JURISMIND_PROVIDER_TYPE,
-        JURISMIND_MANAGED_MODEL
-      );
-      rewroteDefaultModel = true;
-    }
-  }
 
   return {
     touchedProviders: targetProviders.length,
@@ -282,6 +267,45 @@ export async function migrateJurismindProviderModel(
     cleanedInvalidApiKeyConfig,
     cleanedAuthProfileEncoding,
   };
+}
+
+/**
+ * If the app default is still Jurismind (UI hidden), switch to another available
+ * provider or clear the default so users are not stuck on a disabled commercial path.
+ */
+export async function demoteDisabledJurismindDefault(): Promise<boolean> {
+  try {
+    const defaultProviderId = await getDefaultProvider();
+    if (!defaultProviderId) {
+      return false;
+    }
+    const defaultProvider = await getProvider(defaultProviderId);
+    if (defaultProvider?.type !== JURISMIND_PROVIDER_TYPE) {
+      return false;
+    }
+
+    const {
+      pickFallbackLawClawProvider,
+      setLawClawProviderSelection,
+      clearLawClawProviderSelection,
+    } = await import('./lawclaw-provider-selection');
+
+    const fallback = await pickFallbackLawClawProvider([defaultProviderId]);
+    if (fallback) {
+      await setLawClawProviderSelection(fallback.id, { syncPolicy: 'always' });
+      logger.info(
+        `Demoted disabled Jurismind default provider to fallback "${fallback.id}" (${fallback.type})`
+      );
+      return true;
+    }
+
+    await clearLawClawProviderSelection({ clearPolicy: 'always' });
+    logger.info('Cleared disabled Jurismind default provider (no fallback available)');
+    return true;
+  } catch (error) {
+    logger.warn('Failed to demote Jurismind default provider:', error);
+    return false;
+  }
 }
 
 export async function migrateQwenPortalProvider(
@@ -377,6 +401,11 @@ export async function runProviderStartupMigration(): Promise<void> {
       logger.info('Jurismind provider model migration completed:', jurismindResult);
     } else {
       logger.debug('Jurismind provider model migration skipped (no legacy data found).');
+    }
+
+    const demoted = await demoteDisabledJurismindDefault();
+    if (demoted) {
+      logger.info('Disabled Jurismind default provider demotion completed.');
     }
   } catch (error) {
     logger.warn('Provider startup migration failed (non-blocking):', error);

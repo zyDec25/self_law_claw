@@ -15,7 +15,6 @@ import {
   saveProviderKeyToOpenClaw,
   setOpenClawAgentModel,
   setOpenClawAgentModelWithOverride,
-  syncJurismindMultimodalConfig,
 } from './openclaw-auth';
 import { getProviderConfig, getProviderDefaultModel, getProviderEnvVar } from './provider-registry';
 import { logger } from './logger';
@@ -219,14 +218,10 @@ export async function applyLawClawProviderSelection(
   if (providerApiKey) {
     saveProviderKeyToOpenClaw(providerKey, providerApiKey);
     saveProviderKeyToOpenClaw(providerKey, providerApiKey, LAWCLAW_MAIN_AGENT_ID);
-    if (provider.type === 'jurismind') {
-      syncJurismindMultimodalConfig(providerApiKey);
-    } else {
-      clearJurismindMultimodalConfig();
-    }
-  } else if (provider.type === 'jurismind') {
-    clearJurismindMultimodalConfig();
   }
+  // ADMIN_GAP: multimodal image/pdf routing is no longer synced from Jurismind.
+  // Clear any legacy hardcoded imageModel/pdfModel; future admin backend will set overrides.
+  clearJurismindMultimodalConfig();
 
   if (options.restartGateway) {
     logger.info(`Scheduling Gateway restart after LawClaw provider switch to "${providerKey}"`);

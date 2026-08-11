@@ -213,7 +213,7 @@ export function Setup() {
                   <div
                     className={cn(
                       'h-0.5 w-8 transition-colors',
-                      i < safeStepIndex ? 'bg-primary' : 'bg-slate-600'
+                      i < safeStepIndex ? 'bg-primary' : 'bg-muted-foreground/30'
                     )}
                   />
                 )}
@@ -668,7 +668,7 @@ function RuntimeContent({ onStatusChange }: RuntimeContentProps) {
       </div>
 
       {(checks.nodejs.status === 'error' || checks.openclaw.status === 'error') && (
-        <div className="mt-4 p-4 rounded-lg bg-red-900/20 border border-red-500/20">
+        <div className="mt-4 p-4 rounded-lg border border-destructive/30 bg-destructive/10">
           <div className="flex items-start gap-2">
             <AlertCircle className="h-5 w-5 text-red-400 mt-0.5" />
             <div>
@@ -1856,7 +1856,7 @@ function SetupChannelContent() {
                   disabled={isComingSoon}
                   className={cn(
                     'p-4 rounded-lg bg-muted/50 transition-all text-left',
-                    isConfigured && 'ring-1 ring-green-500/40 bg-green-500/5',
+                    isConfigured && 'ring-1 ring-success/40 bg-success/5',
                     isComingSoon ? 'opacity-60 cursor-not-allowed' : 'hover:bg-muted'
                   )}
                 >
@@ -1867,7 +1867,7 @@ function SetupChannelContent() {
                         {t('channels:comingSoonBadge')}
                       </span>
                     ) : isConfigured ? (
-                      <span className="text-xs rounded bg-green-600 text-white px-2 py-0.5">
+                      <span className="text-xs rounded bg-success text-success-foreground px-2 py-0.5">
                         {t('channels:configuredBadge')}
                       </span>
                     ) : null}
@@ -1904,7 +1904,9 @@ function SetupChannelContent() {
                     <span
                       className={cn(
                         'inline-block h-2.5 w-2.5 rounded-full',
-                        jurismindConnected ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.7)]' : 'bg-slate-400'
+                        jurismindConnected
+                          ? 'bg-success shadow-[0_0_8px_hsl(var(--success)/0.55)]'
+                          : 'bg-muted-foreground/50'
                       )}
                     />
                     {jurismindConnected
@@ -2028,7 +2030,7 @@ function SetupChannelContent() {
                     // ignore
                   }
                 }}
-                className="flex items-center gap-1 text-xs text-blue-400 transition-colors hover:text-blue-300"
+                className="flex items-center gap-1 text-xs text-primary transition-colors hover:text-primary/80"
               >
                 <BookOpen className="h-3 w-3" />
                 {t('channel.viewDocs')}
@@ -2115,7 +2117,7 @@ function SetupChannelContent() {
 
           {/* Validation error */}
           {validationError && (
-            <div className="p-3 rounded-lg bg-red-900/30 border border-red-500/30 text-sm text-red-300 flex items-start gap-2">
+            <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
               <XCircle className="h-4 w-4 mt-0.5 shrink-0" />
               <span>{validationError}</span>
             </div>
@@ -2409,7 +2411,7 @@ function InstallingContent({ onComplete }: InstallingContentProps) {
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="p-4 rounded-lg bg-red-900/30 border border-red-500/50 text-red-200 text-sm"
+          className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive"
         >
           <div className="flex items-start gap-2">
             <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />

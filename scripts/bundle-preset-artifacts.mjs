@@ -325,11 +325,15 @@ export async function validatePresetManifest(
       continue;
     }
 
-    if (skipRemoteSkillValidation) {
+    // Local dir/tgz skills are first-class and must not require LawHub/JurisHub.
+    // Market installs remain code-compatible for a future self-hosted admin registry;
+    // production manifests should not pull LawHub packages until that backend exists.
+    if (skipRemoteSkillValidation || !isMarketInstall) {
       continue;
     }
 
-    if (isMarketInstall && selection === 'official-highlighted') {
+    if (selection === 'official-highlighted') {
+      // Selection expanders resolve concrete slugs at runtime; no per-slug remote check.
       continue;
     }
 
@@ -343,7 +347,7 @@ export async function validatePresetManifest(
     }
     if (!officialHighlightedResult.eligible) {
       errors.push(
-        `items[${String(index)}](${dedupeKey}) JurisHub official+highlighted validation failed: ${officialHighlightedResult.error}. endpoint=${officialHighlightedResult.url}. fix hint: only JurisHub highlighted and official skills are allowed in preset manifest.`
+        `items[${String(index)}](${dedupeKey}) remote market skill validation failed: ${officialHighlightedResult.error}. endpoint=${officialHighlightedResult.url}. note: LawHub is deferred; prefer local dir/tgz skills or a future admin registry.`
       );
     }
   }

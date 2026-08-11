@@ -57,6 +57,7 @@ export interface ProviderConfig {
   | 'moonshot_code_plan'
   | 'glm_code_plan'
   | 'moonshot'
+  | 'deepseek'
   | 'siliconflow'
   | 'minimax-portal'
   | 'minimax-portal-cn'

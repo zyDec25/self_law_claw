@@ -10,7 +10,16 @@
     "marketplace": "Marketplace",
     "clawhub": "ClawHub",
     "jurismindhub": "JurisHub",
-    "jurismindhubWithCount": "JurisHub ({{count}})"
+    "jurismindhubWithCount": "JurisHub ({{count}})",
+    "remoteDistribution": "Remote (admin pending)"
+  },
+  "remoteGap": {
+    "title": "Remote skill distribution not connected yet",
+    "subtitle": "Reserved for a self-hosted admin backend (skills / MCP / models)",
+    "body": "This build only installs and manages local preset skills. It no longer pulls packages from LawHub / JurisHub. Remote catalogs, versioning, and distribution will be filled by the future admin system.",
+    "itemLocal": "Local presets: statute search, case search, case analysis, citation guard — bundled with the app.",
+    "itemAdmin": "Admin gap: skill upload/retire, MCP services, model routing, and client config delivery.",
+    "itemNoLawhub": "LawHub package import is disabled. Do not re-enable market=jurismindhub in production presets."
   },
   "filter": {
     "all": "All ({{count}})",

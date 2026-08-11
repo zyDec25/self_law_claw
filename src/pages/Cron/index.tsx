@@ -335,7 +335,7 @@ function CronJobCard({ job, onToggle, onEdit, onDelete, onTrigger }: CronJobCard
             <div className={cn(
               'rounded-full p-2',
               job.enabled
-                ? 'bg-green-100 dark:bg-green-900/30'
+                ? 'bg-success/15'
                 : 'bg-muted'
             )}>
               <Clock className={cn(
@@ -407,7 +407,7 @@ function CronJobCard({ job, onToggle, onEdit, onDelete, onTrigger }: CronJobCard
 
         {/* Last Run Error */}
         {job.lastRun && !job.lastRun.success && job.lastRun.error && (
-          <div className="flex items-start gap-2 p-2 rounded-lg bg-red-50 dark:bg-red-900/20 text-sm text-red-600 dark:text-red-400">
+          <div className="flex items-start gap-2 p-2 rounded-lg bg-destructive/10 text-sm text-destructive">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{job.lastRun.error}</span>
           </div>
@@ -527,7 +527,7 @@ export function Cron() {
 
       {/* Gateway Warning */}
       {!isGatewayRunning && (
-        <Card className="border-yellow-500 bg-yellow-50 dark:bg-yellow-900/10">
+        <Card className="border-warning/50 bg-warning/10">
           <CardContent className="py-4 flex items-center gap-3">
             <AlertCircle className="h-5 w-5 text-yellow-600" />
             <span className="text-yellow-700 dark:text-yellow-400">
@@ -555,7 +555,7 @@ export function Cron() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="rounded-full bg-green-100 p-3 dark:bg-green-900/30">
+              <div className="rounded-full bg-success/15 p-3">
                 <Play className="h-6 w-6 text-green-600" />
               </div>
               <div>
@@ -568,7 +568,7 @@ export function Cron() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="rounded-full bg-yellow-100 p-3 dark:bg-yellow-900/30">
+              <div className="rounded-full bg-warning/15 p-3">
                 <Pause className="h-6 w-6 text-yellow-600" />
               </div>
               <div>
@@ -581,7 +581,7 @@ export function Cron() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="rounded-full bg-red-100 p-3 dark:bg-red-900/30">
+              <div className="rounded-full bg-destructive/15 p-3">
                 <XCircle className="h-6 w-6 text-red-600" />
               </div>
               <div>

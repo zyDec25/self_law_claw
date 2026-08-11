@@ -61,37 +61,17 @@ class ErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{
-          padding: '40px',
-          color: '#f87171',
-          background: '#0f172a',
-          minHeight: '100vh',
-          fontFamily: 'monospace'
-        }}>
-          <h1 style={{ fontSize: '24px', marginBottom: '16px' }}>Something went wrong</h1>
-          <pre style={{
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-all',
-            background: '#1e293b',
-            padding: '16px',
-            borderRadius: '8px',
-            fontSize: '14px'
-          }}>
+        <div className="flex min-h-screen flex-col bg-background p-10 font-mono text-destructive">
+          <h1 className="mb-4 text-2xl font-semibold text-foreground">Something went wrong</h1>
+          <pre className="whitespace-pre-wrap break-all rounded-lg border border-border bg-muted p-4 text-sm text-foreground">
             {this.state.error?.message}
             {'\n\n'}
             {this.state.error?.stack}
           </pre>
           <button
+            type="button"
             onClick={() => { this.setState({ hasError: false, error: null }); window.location.reload(); }}
-            style={{
-              marginTop: '16px',
-              padding: '8px 16px',
-              background: '#DC2626',
-              color: 'white',
-              border: 'none',
-              borderRadius: '6px',
-              cursor: 'pointer'
-            }}
+            className="mt-4 w-fit rounded-md bg-destructive px-4 py-2 text-sm text-destructive-foreground"
           >
             Reload
           </button>

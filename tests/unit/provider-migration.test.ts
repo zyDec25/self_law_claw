@@ -169,7 +169,8 @@ describe('provider migration', () => {
       touchedProviders: 1,
       normalizedProviders: 1,
       syncedKeys: 1,
-      rewroteDefaultModel: true,
+      // No longer rewrites agent model onto jurismind/* (commercial SSO disabled).
+      rewroteDefaultModel: false,
       cleanedInvalidApiKeyConfig: true,
       cleanedAuthProfileEncoding: true,
     });
@@ -177,11 +178,7 @@ describe('provider migration', () => {
       id: 'jurismind',
       model: 'jurismind/jurismind',
     });
-    expect(setOpenClawAgentModel).toHaveBeenCalledWith(
-      'lawclaw-main',
-      'jurismind',
-      'jurismind/jurismind'
-    );
+    expect(setOpenClawAgentModel).not.toHaveBeenCalled();
     expect(cleanupOpenClawProviderApiKeyConfig).toHaveBeenCalledWith('jurismind');
     expect(cleanupOpenClawAuthProfilesEncoding).toHaveBeenNthCalledWith(1);
     expect(cleanupOpenClawAuthProfilesEncoding).toHaveBeenNthCalledWith(2, 'lawclaw-main');

@@ -170,7 +170,7 @@ export function FeishuOfficialOnboardingPanel({
       </div>
 
       {configured && (
-        <div className="bg-green-500/10 text-green-600 dark:text-green-400 p-3 rounded-lg text-sm flex items-center gap-2">
+        <div className="bg-success/10 text-success p-3 rounded-lg text-sm flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{t('dialog.feishuOfficial.configuredHint')}</span>
         </div>
@@ -183,9 +183,9 @@ export function FeishuOfficialOnboardingPanel({
             className={cn(
               'inline-block h-2.5 w-2.5 rounded-full',
               configured
-                ? 'bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.7)]'
+                ? 'bg-success shadow-[0_0_8px_hsl(var(--success)/0.55)]'
                 : error
-                  ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]'
+                  ? 'bg-destructive shadow-[0_0_8px_hsl(var(--destructive)/0.55)]'
                   : 'bg-primary shadow-[0_0_8px_rgba(220,38,38,0.6)]'
             )}
           />

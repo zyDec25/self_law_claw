@@ -439,11 +439,11 @@ export function Chat() {
 
       {migrationStatus?.state === 'warning' && isCurrentWarningVisible && (
         <div className="px-3 pb-2">
-          <div className="relative w-full rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3 pr-11 text-sm text-yellow-700 dark:text-yellow-300">
+          <div className="relative w-full rounded-lg border border-warning/30 bg-warning/10 p-3 pr-11 text-sm text-warning">
             <button
               type="button"
               aria-label="关闭预设升级冲突提醒"
-              className="absolute right-3 top-3 rounded p-1 text-yellow-700/70 transition hover:bg-yellow-500/10 hover:text-yellow-800 dark:text-yellow-300/70 dark:hover:bg-yellow-500/20 dark:hover:text-yellow-200"
+              className="absolute right-3 top-3 rounded p-1 text-warning/70 transition hover:bg-warning/10 hover:text-warning"
               onClick={dismissCurrentWarning}
             >
               <X className="h-4 w-4" />

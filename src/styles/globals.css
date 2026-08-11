@@ -2,50 +2,99 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * LawClaw design tokens — professional legal workbench
+ * HSL channels only (no hsl() wrapper); Tailwind maps via hsl(var(--token)).
+ * Primary is deep ink-blue; red is reserved for destructive only.
+ */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Surfaces */
+    --background: 210 25% 98%;
+    --foreground: 222 35% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 222 35% 12%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 0 72.2% 50.6%;
+    --popover-foreground: 222 35% 12%;
+    --sidebar: 210 22% 96%;
+    --sidebar-foreground: 222 30% 18%;
+    --canvas: 210 25% 98%;
+    --elevated: 0 0% 100%;
+
+    /* Brand / actions */
+    --primary: 215 48% 32%;
     --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 0 72.2% 50.6%;
+    --secondary: 210 22% 94%;
+    --secondary-foreground: 222 30% 18%;
+    --muted: 210 20% 95%;
+    --muted-foreground: 215 14% 42%;
+    --accent: 210 28% 94%;
+    --accent-foreground: 215 40% 22%;
+
+    /* Feedback */
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 45% 32%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 78% 40%;
+    --warning-foreground: 0 0% 100%;
+    --info: 210 70% 40%;
+    --info-foreground: 0 0% 100%;
+
+    /* Chrome */
+    --border: 214 20% 88%;
+    --input: 214 20% 88%;
+    --ring: 215 48% 32%;
     --radius: 0.5rem;
+
+    /* Chat reading surfaces */
+    --chat-user-bg: 215 40% 94%;
+    --chat-assistant-bg: 0 0% 100%;
+
+    /* Motion */
+    --duration-fast: 120ms;
+    --duration-normal: 200ms;
+    --duration-slow: 300ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 0 72.2% 50.6%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 0 72.2% 50.6%;
+    --background: 222 28% 8%;
+    --foreground: 210 25% 96%;
+    --card: 222 24% 11%;
+    --card-foreground: 210 25% 96%;
+    --popover: 222 24% 11%;
+    --popover-foreground: 210 25% 96%;
+    --sidebar: 222 26% 10%;
+    --sidebar-foreground: 210 25% 96%;
+    --canvas: 222 28% 8%;
+    --elevated: 222 22% 13%;
+
+    --primary: 213 55% 58%;
+    --primary-foreground: 222 40% 10%;
+    --secondary: 217 20% 16%;
+    --secondary-foreground: 210 25% 96%;
+    --muted: 217 18% 15%;
+    --muted-foreground: 215 14% 62%;
+    --accent: 217 18% 16%;
+    --accent-foreground: 210 25% 96%;
+
+    --destructive: 0 55% 42%;
+    --destructive-foreground: 0 0% 98%;
+    --success: 152 40% 42%;
+    --success-foreground: 152 50% 8%;
+    --warning: 38 70% 48%;
+    --warning-foreground: 38 80% 8%;
+    --info: 210 60% 55%;
+    --info-foreground: 210 50% 10%;
+
+    --border: 217 16% 18%;
+    --input: 217 16% 18%;
+    --ring: 213 55% 58%;
+
+    --chat-user-bg: 215 28% 18%;
+    --chat-assistant-bg: 222 24% 11%;
   }
 }
 
@@ -54,8 +103,17 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+    font-family:
+      "Segoe UI",
+      "PingFang SC",
+      "Hiragino Sans GB",
+      "Microsoft YaHei",
+      "Noto Sans SC",
+      system-ui,
+      -apple-system,
+      sans-serif;
   }
 }
 
@@ -91,18 +149,84 @@
   @apply transition-colors duration-200;
 }
 
+/* Motion helpers — legal workbench: restrained, CSS-first */
+.motion-fast {
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-in-out);
+}
+
+.motion-normal {
+  transition-duration: var(--duration-normal);
+  transition-timing-function: var(--ease-out);
+}
+
+/* Dialog / panel enter (pair with opacity/transform utilities) */
+.animate-in-fade {
+  animation: lawclaw-fade-in var(--duration-normal) var(--ease-out) both;
+}
+
+.animate-in-scale {
+  animation: lawclaw-scale-in var(--duration-normal) var(--ease-out) both;
+}
+
+@keyframes lawclaw-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lawclaw-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* Focus ring */
 .focus-ring {
   @apply focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
 }
 
-/* Prose styling for markdown */
+/* Shared interactive chrome (rail items, bare icon controls) */
+.interactive-chrome {
+  @apply transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-safe-scale {
+    transform: none !important;
+  }
+
+  .motion-safe-scale:active {
+    transform: none !important;
+  }
+
+  .animate-in-fade,
+  .animate-in-scale {
+    animation: none !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1.6s;
+  }
+}
+
+/* Prose styling for markdown — tuned for legal long-form reading */
 .prose {
-  line-height: 1.6;
+  line-height: 1.75;
+  font-size: 0.9375rem;
+  color: hsl(var(--foreground));
 }
 
 .prose p {
-  margin-bottom: 0.75em;
+  margin-bottom: 0.85em;
 }
 
 .prose p:last-child {
@@ -117,36 +241,64 @@
 }
 
 .prose li {
-  margin-bottom: 0.25em;
+  margin-bottom: 0.3em;
 }
 
 .prose pre {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
+  margin-top: 0.6em;
+  margin-bottom: 0.6em;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--muted));
+  padding: 0.75em 1em;
+  overflow-x: auto;
+  font-size: 0.85em;
+}
+
+.prose code {
+  font-size: 0.9em;
+}
+
+.prose :not(pre) > code {
+  border-radius: 0.25rem;
+  background: hsl(var(--muted));
+  padding: 0.1em 0.35em;
 }
 
 .prose blockquote {
-  border-left: 3px solid hsl(var(--border));
+  border-left: 3px solid hsl(var(--primary) / 0.45);
   padding-left: 1em;
-  margin: 0.5em 0;
+  margin: 0.75em 0;
   color: hsl(var(--muted-foreground));
 }
 
 .prose table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.5em 0;
+  margin: 0.75em 0;
+  font-size: 0.9em;
 }
 
 .prose th,
 .prose td {
   border: 1px solid hsl(var(--border));
-  padding: 0.5em;
+  padding: 0.5em 0.65em;
   text-align: left;
 }
 
 .prose th {
   background: hsl(var(--muted));
+  font-weight: 600;
+}
+
+.prose a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose a:hover {
+  color: hsl(var(--primary) / 0.85);
 }
 
 /* Typing indicator animation */

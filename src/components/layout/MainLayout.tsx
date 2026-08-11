@@ -1,23 +1,30 @@
 /**
- * Main Layout Component
- * TitleBar at top, then sidebar + content below.
+ * Main Layout — Activity Rail shell (scheme A).
+ * TitleBar + [ActivityRail | ContextPanel? | Main stage]
  */
 import { Outlet, useLocation } from 'react-router-dom';
-import { Sidebar } from './Sidebar';
+import { ActivityRail } from './ActivityRail';
+import { ContextPanel, useChatSessionBootstrap } from './ContextPanel';
 import { TitleBar } from './TitleBar';
+import { useSettingsStore } from '@/stores/settings';
 
 export function MainLayout() {
   const location = useLocation();
   const isChatRoute = location.pathname === '/';
+  const contextPanelOpen = useSettingsStore((s) => s.contextPanelOpen);
+
+  // Keep session/history bootstrap alive on every main-app route.
+  useChatSessionBootstrap();
+
+  const showContextPanel = isChatRoute && contextPanelOpen;
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-background">
-      {/* Title bar: drag region on macOS, icon + controls on Windows */}
+    <div className="flex h-screen flex-col overflow-hidden bg-canvas">
       <TitleBar />
 
-      {/* Below the title bar: sidebar + content */}
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <ActivityRail />
+        {showContextPanel && <ContextPanel />}
         <main
           className={
             isChatRoute
